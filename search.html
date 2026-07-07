@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lab 5 - AbortController Search</title>
+</head>
+<body>
+    <h1>Open Library Live Search</h1>
+    <input type="text" id="search-bar" placeholder="Type a book title...">
+    <ul id="results-list"></ul>
+
+    <script>
+        let controller;
+        const searchBar = document.querySelector('#search-bar'); 
+
+        searchBar.addEventListener('input', async () => {
+            const query = searchBar.value.trim();
+            if (!query) return;
+
+            if (controller) controller.abort();
+            controller = new AbortController();
+            const signal = controller.signal;
+
+            const encodedQuery = encodeURIComponent(query);
+            const url = `https://openlibrary.org{encodedQuery}`;
+
+            try {
+                const response = await fetch(url, { signal });
+                const data = await response.json();
+                const topBooks = data.docs.slice(0, 5);
+                
+                console.log(`Top 5 results for "${query}":`);
+                topBooks.forEach((book, index) => {
+                    console.log(`${index + 1}. ${book.title}`);
+                });
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.log('Request aborted by newer keystroke');
+                } else {
+                    console.error('Network error:', error);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
